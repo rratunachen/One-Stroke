@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一筆山河 試玩版</title>
+<meta name="claude:search" content="一款中式水墨風的 2D 俯視角像素探索解謎遊戲試玩版。玩家扮演畫師學徒阿竹，用能畫出現實的毛筆在留白處作畫、為褪色的白影點睛、踩八卦石陣、排二十四節氣竹牌。類似復古 RPG 與薩爾達式的俯視冒險，可用鍵盤或觸控按鈕遊玩，並有即時合成的五聲音階古箏與笛聲配樂。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe8da,#15130f);--ink:light-dark(#1d1b18,#ece4d3);--soft:light-dark(#6d655a,#a99f8e);--seal:#c23a2b;--frame:light-dark(#2a2520,#0b0a08);--card:light-dark(#e5ddcc,#221f19);--line:light-dark(#cfc5b1,#3a342b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "LXGW WenKai TC","Noto Serif TC",serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1040px;margin:0 auto;padding:22px 16px 10px;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+h1{font:900 clamp(34px,6vw,50px)/1.05 "Noto Serif TC",serif;margin:0;letter-spacing:.06em}
+.seal{background:var(--seal);color:#fff;font:700 13px/1.15 "Noto Serif TC",serif;padding:6px 5px;writing-mode:vertical-rl;border-radius:3px;margin-bottom:4px}
+header p{margin:0;color:var(--soft);flex-basis:100%}
+</style>
+<header><h1>一筆山河</h1><span class="seal">試玩版</span><p>序章與第一章。世界正在被擦掉，而你手上只有一支筆。</p></header>
+
+<style>
+main{max-width:1040px;margin:0 auto;padding:0 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px;align-items:start}
+@media(max-width:840px){main{grid-template-columns:minmax(0,1fr)}}
+.frame{background:var(--frame);padding:10px;border-radius:8px;box-shadow:0 12px 34px #0005}
+.screen{position:relative;aspect-ratio:4/3;overflow:hidden;background:#111;border-radius:3px}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;transition:filter 1.8s}
+.gray canvas{filter:grayscale(1) contrast(.9) brightness(1.08)}
+#fade{position:absolute;inset:0;background:#f4f1ea;opacity:0;pointer-events:none;transition:opacity .9s}
+.hud{position:absolute;top:6px;left:10px;right:10px;display:flex;justify-content:space-between;color:#fff;font-size:clamp(13px,2.3vw,17px);text-shadow:0 1px 2px #000,0 0 5px #000;pointer-events:none}
+#toast{position:absolute;top:38px;left:50%;transform:translateX(-50%);background:#1d1b18e8;color:#f4f1ea;padding:5px 14px;border-radius:4px;font-size:clamp(13px,2.3vw,16px);opacity:0;transition:opacity .3s;pointer-events:none;max-width:94%;text-align:center}
+#dlg{position:absolute;left:3%;right:3%;bottom:3%;background:#f4efe2f4;color:#1d1b18;border:3px solid #1d1b18;border-radius:4px;padding:8px 14px 14px;min-height:27%;display:none;cursor:pointer;box-shadow:0 4px 0 #0006}
+#dlg b{display:inline-block;background:#1d1b18;color:#f4efe2;padding:0 10px;margin-bottom:4px;font-size:14px;border-radius:2px}
+#dlg p{margin:0;font-size:clamp(14px,2.7vw,20px);line-height:1.5}
+#dlg i{position:absolute;right:12px;bottom:4px;font-style:normal;font-size:12px;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:0}}
+.ov{position:absolute;inset:0;display:none;place-items:center;background:#0009;padding:12px}
+.panel{background:#f4efe2;color:#1d1b18;border:3px solid #1d1b18;border-radius:4px;padding:14px 16px;max-width:94%;max-height:94%;overflow:auto}
+.panel h3{margin:0 0 8px;font:700 19px/1.2 "Noto Serif TC",serif}
+.panel p{margin:0 0 10px;font-size:15px}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opts button,.btn{background:#fff;border:2px solid #1d1b18;border-radius:3px;padding:6px 14px;min-height:44px;font-size:16px;color:#1d1b18}
+.opts button.sel,.btn.main{background:#1d1b18;color:#f4efe2}
+.opts button:disabled{opacity:.25;cursor:default}
+#pslots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-bottom:10px}
+#pslots span{border:1px dashed #9a9286;text-align:center;padding:3px 0;font-size:14px;min-height:28px}
+#pslots span.on{background:#3f7f4f;color:#fff;border-style:solid;border-color:#3f7f4f}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#card{background:#f4f1ea}
+#card div{text-align:center;color:#1d1b18}
+#card small{display:block;font-size:18px;letter-spacing:.3em}
+#card strong{font:900 clamp(30px,6vw,46px)/1.2 "Noto Serif TC",serif;letter-spacing:.1em}
+#tov{display:grid;background:radial-gradient(circle at 70% 30%,#f7f3ea,#d9d0bd)}
+.title{text-align:center;color:#1d1b18}
+.title strong{display:block;font:900 clamp(40px,9vw,72px)/1 "Noto Serif TC",serif;letter-spacing:.12em}
+.title span{display:block;margin:10px 0 18px;font-size:clamp(14px,2.6vw,18px);color:#4a443b}
+.title .btn{padding:8px 28px}
+.title small{display:block;margin-top:12px;color:#6d655a;font-size:13px}
+.pad{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px;user-select:none;-webkit-user-select:none;touch-action:none}
+.dpad{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px);gap:4px}
+.dpad button,.acts button{background:#3a342d;color:#f4efe2;border:0;border-radius:8px;font-size:18px;touch-action:none}
+.dpad button:active,.acts button:active{background:#5a5249}
+.acts{display:flex;gap:12px;align-items:center}
+.acts button{width:66px;height:66px;border-radius:50%;font-size:17px}
+#bA{background:var(--seal)}
+@media (hover:hover) and (pointer:fine){.pad{display:none}}
+</style>
+<main>
+<div class="frame" id="frm">
+  <div class="screen" id="scr">
+    <canvas id="cv" width="320" height="240"></canvas>
+    <div id="fade"></div>
+    <div class="hud"><span id="hl"></span><span id="hr"></span></div>
+    <div id="toast"></div>
+    <div id="dlg"><b id="dn"></b><p id="dt"></p><i>▼</i></div>
+    <div class="ov" id="mov"><div class="panel"><h3 id="mh">作畫</h3><div class="opts" id="mopts"></div></div></div>
+    <div class="ov" id="pov"><div class="panel" id="ppanel"><h3>枯木守靈的十二片竹牌</h3><p id="pmsg"></p><div id="pslots"></div><div class="opts" id="pbtns"></div><p style="margin:12px 0 0"><button class="btn" id="pquit">先離開</button></p></div></div>
+    <div class="ov" id="card"><div><small id="ck"></small><strong id="ct"></strong></div></div>
+    <div class="ov" id="tov"><div class="title"><strong>一筆山河</strong><span>序章・未完成的山水卷</span><button class="btn main" id="bstart">提筆開始</button><small>鍵盤：方向鍵移動　Space 調查　E 作畫</small></div></div>
+    <div class="ov" id="rov"><div class="panel" style="text-align:center"><h3>要重新開始嗎？</h3><p>會回到序章開頭，目前的進度都會消失。</p><div class="opts" style="justify-content:center"><button id="rno">繼續玩</button><button id="ryes" class="sel">重新開始</button></div></div></div>
+    <div class="ov" id="eov"><div class="panel" style="text-align:center"><h3>試玩版完</h3><p>取得青墨，青竹村恢復了顏色。<br>第二章「水・煙雨鎮」敬請期待。</p><button class="btn main" id="brestart">重新開始</button></div></div>
+  </div>
+  <div class="pad">
+    <div class="dpad"><span></span><button data-d="up" aria-label="上">▲</button><span></span><button data-d="left" aria-label="左">◀</button><span></span><button data-d="right" aria-label="右">▶</button><span></span><button data-d="down" aria-label="下">▼</button><span></span></div>
+    <div class="acts"><button id="bE">作畫</button><button id="bA">調查</button></div>
+  </div>
+</div>
+
+<style>
+aside{display:grid;gap:12px}
+.card{background:var(--card);border-radius:6px;padding:12px 14px}
+.card h2{margin:0 0 6px;font:700 16px/1.2 "Noto Serif TC",serif}
+.card p,.card li{margin:0;font-size:15px}
+.card ul{margin:0;padding-left:18px}
+#brushes{display:flex;gap:6px;flex-wrap:wrap}
+#brushes span{background:var(--ink);color:var(--bg);padding:2px 10px;border-radius:3px;font-size:15px}
+#brushes em{color:var(--soft);font-style:normal;font-size:14px}
+.bagua{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center;font-size:14px}
+.bagua div{border:1px solid var(--line);border-radius:3px;padding:4px 0;line-height:1.25}
+.bagua b{display:block;font-size:17px}
+.bagua .c{background:var(--ink);color:var(--bg)}
+</style>
+<aside>
+  <section class="card"><h2>目前目標</h2><p id="goal">—</p></section>
+  <section class="card"><h2>已學畫譜</h2><div id="brushes"></div></section>
+  <section class="card"><h2>八卦方位（上為北）</h2>
+    <div class="bagua">
+      <div><b>☰ 乾</b>西北</div><div><b>☵ 坎</b>北</div><div><b>☶ 艮</b>東北</div>
+      <div><b>☱ 兌</b>西</div><div class="c"><b>☯</b>中</div><div><b>☳ 震</b>東</div>
+      <div><b>☷ 坤</b>西南</div><div><b>☲ 離</b>南</div><div><b>☴ 巽</b>東南</div>
+    </div>
+  </section>
+  <section class="card"><h2>選項</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bm" aria-pressed="true">聲音：開</button><button class="btn" id="brs">重新開始</button></div><p style="margin-top:8px;color:var(--soft);font-size:14px">古箏與笛聲由瀏覽器即時合成，會隨世界褪色或恢復而轉換。按 M 也能切換聲音。</p></section>
+  <section class="card"><h2>操作</h2><ul><li>方向鍵或 WASD 移動</li><li>Space／Enter 調查、對話、收筆</li><li>E 面向留白作畫</li><li>手機用畫面下方按鈕</li></ul></section>
+</aside>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const DX={up:0,down:0,left:-1,right:1},DY={up:-1,down:1,left:0,right:0};
+const R=(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+const hs=(x,y)=>(Math.imul(x+11,73856093)^Math.imul(y+7,19349663))>>>0;
+let GEN=0;
+const wait=ms=>{const g=GEN;return new Promise((r,j)=>setTimeout(()=>g===GEN?r():j('reset'),ms))};
+let frame=0;
+
+const PAL={k:'#1d1b18',s:'#f0d2b0',e:'#1d1b18',g:'#3f7f6f',w:'#e8e0cc',b:'#2b2a28',h:'#f6f3ec',o:'#cfc8bb'};
+const PL=[
+".......kk.......",
+".....kkkkkk.....",
+"....kkkkkkkk....",
+"....kssssssk....",
+"....ksessesk....",
+"....kssssssk....",
+".....ssssss.....",
+"....wggggggw....",
+"...gggwwwwggg...",
+"...sggggggggs...",
+"...sggggggggs...",
+"....bbbbbbbb....",
+"....gggggggg....",
+"....gggggggg....",
+".....kk..kk.....",
+"................"];
+const GH=[
+"................",
+".....hhhhhh.....",
+"....hhhhhhhh....",
+"...hhhhhhhhhh...",
+"...hhhhhhhhhh...",
+"...hhhhhhhhhh...",
+"...ohhhhhhhho...",
+"..ohhhhhhhhhho..",
+"..ohhhhhhhhhho..",
+"...hhhhhhhhhh...",
+"...hhhhhhhhhh...",
+"...hhhhhhhhhh...",
+"...hhhhhhhhhh...",
+"...hh.hhhh.hh...",
+"...h...hh...h...",
+"................"];
+function pix(m,ox,oy){for(let y=0;y<16;y++){const r=m[y];for(let x=0;x<16;x++){const c=r[x];if(c!=='.'){ctx.fillStyle=PAL[c];ctx.fillRect(ox+x,oy+y,1,1)}}}}
+
+const ORDER=['巽','震','艮'];
+const TRI={乾:[1,1,1],兌:[1,1,0],離:[1,0,1],震:[1,0,0],巽:[0,1,1],坎:[0,1,0],艮:[0,0,1],坤:[0,0,0]};
+const DIRN={乾:'西北',兌:'西',離:'南',震:'東',巽:'東南',坎:'北',艮:'東北',坤:'西南'};
+const SOL=['立春','驚蟄','清明','立夏','芒種','小暑','立秋','白露','霜降','立冬','大雪','小寒'];
+const ELD=['li','zhao','chen'];
+
+const SC={
+mountain:{name:'序章・後山',gray:false,start:[9,13],gate:'mGate',
+ map:["TTTTTTTTTTTTTTTTTTTT","TTTTTTT#####TTTTTTTT","TTTTTTT#FFF#TTTTTTTT","TTTTTTT##F##TTTTTTTT","TT.....,.P.,....,.TT","TTRRRRRRRGRRRRRRRRTT","TT..,....P.....,..TT","TT.......P........TT","TT..,....P....,...TT","WWWWWWWWWWWWWWWWWWWW","TT.......P.....,..TT","TT..,....P........TT","TT.......P...,....TT","TT...,...P........TT","TTTTTTTTTPTTTTTTTTTT"],
+ blanks:[
+  {id:'bridge',x:9,y:9,accept:'竹',walk:true,done:()=>say([['旁白','竹子一節節長出，化作一座小橋，橫過溪水。']])},
+  {id:'plate',x:11,y:6,accept:'石',done:async()=>{st.flags.mGate=true;await say([['旁白','石塊壓下機關，轟隆一聲，岩門緩緩打開。']])}}],
+ ents:[
+  {id:'staff',t:'staff',x:7,y:11,talk:async()=>{if(!st.know.includes('竹')){await say([['旁白','師父的竹杖插在土裡，杖身刻著一個「竹」字。'],['旁白','你握住杖身，腦中浮現竹子的畫法。——學會畫譜「竹」。'],['旁白','面向發亮的「留白」按 E，就能把畫譜畫成真的。']]);st.know.push('竹')}else await say([['旁白','師父的竹杖，被手磨得發亮。']])}},
+  {id:'stele',t:'stele',x:13,y:7,talk:async()=>{if(!st.know.includes('石')){await say([['旁白','路旁一塊殘碑，碑文寫著：「山門以石鎮之。」'],['旁白','「石」字筆畫沉穩厚重。——學會畫譜「石」。']]);st.know.push('石')}else await say([['旁白','碑文：「山門以石鎮之。」']])}},
+  {id:'yan',t:'yan',x:9,y:2,hide:()=>st.flags.metYan,talk:()=>meetYan()}],
+ enter:()=>say([['顧山翁','又畫滿了。山也是你，水也是你，那風往哪兒吹？'],['顧山翁','去後山取些竹子回來。今天教你畫一樣東西——什麼都不畫。'],['旁白','【操作】方向鍵／WASD 移動，Space 調查與對話，E 作畫。手機請用下方按鈕。']])},
+village:{name:'第一章・青竹村',gray:true,start:[9,13],gate:'vGate',exit:[9,0,'maze'],
+ map:["TTTTTTTTTGTTTTTTTTTT","TTTTTTT..P..TTTTTTTT","T.HHH....P...HHH..TT","T.HHH....P...HHH..TT","T..D.....P....D...TT","T........PPPPPP...TT","T..,.....P........TT","T.PPPPPPPP........TT","T.P..HHH.....HHH..TT","T.P..HHH.....HHH..TT","T.P...D.......D...TT","T.P.....~.........TT","T.PPPPPPPP........TT","T........P........TT","TTTTTTTTTTTTTTTTTTTT"],
+ blanks:[],
+ ents:[
+  {id:'wang',t:'ghost',x:6,y:6,lines:[['王婆','……豆花……豆花要涼了……'],['王婆','阿竹？是阿竹啊。那個白衣人……往竹海去了。'],['王婆','竹海是迷陣，路怎麼走，得問村裡的三位長老。']]},
+  {id:'li',t:'ghost',x:5,y:4,lines:[['李長老','……風……起風了嗎……'],['李長老','孩子，竹海口訣第一句：「先聽風起處」。'],['李長老','咱們這兒的風，一向從東南吹來。']],done:()=>elderDone()},
+  {id:'zhao',t:'ghost',x:15,y:6,lines:[['趙長老','天……亮了沒有……'],['趙長老','第二句：「次向日出方」。太陽打哪兒出來，你總知道吧。']],done:()=>elderDone()},
+  {id:'chen',t:'ghost',x:16,y:11,lines:[['陳長老','我的山……我的山呢……'],['陳長老','最後一句：「末歸山之位」。八卦裡，艮為山。']],done:()=>elderDone()},
+  {id:'peddler',t:'ghost',x:13,y:13,x0:13,wander:[11,16],dx:1,lines:[['貨郎','……擔子……我的擔子……'],['貨郎','咦，小畫師？方才我看見一個沒有臉的白衣人，往北邊竹海去了。']]}],
+ enter:()=>say([['旁白','阿竹回到村子。青竹村只剩一幅灰白的線稿，村民都成了沒有臉的「白影」。'],['小硯','褪墨……被褪去的人沒死，只是忘了自己是誰。'],['小硯','站到白影面前按 Space，替他「點睛」，能讓他暫時想起來。一次一格墨。'],['小硯','墨不夠就去村子中間的墨泉補。還有——別讓到處晃的那個白影碰到你，會吸墨。']])},
+maze:{name:'第一章・竹海迷陣',gray:true,start:[9,13],gate:'zGate',exit:[9,0,'tower'],
+ map:["TTTTTTTTTGTTTTTTTTTT","TTTTTTTT.P.TTTTTTTTT","TTT..............TTT","TTT..............TTT","TTT..............TTT","TTT..............TTT","TTT..............TTT","TTT..............TTT","TTT..............TTT","TTT..............TTT","TTT..............TTT","TTT..............TTT","TTT..............TTT","TTTTTTTT.P.TTTTTTTTT","TTTTTTTTTPTTTTTTTTTT"],
+ blanks:[],
+ ents:[['坎',9,4],['艮',12,4],['震',12,7],['巽',12,10],['離',9,10],['坤',6,10],['兌',6,7],['乾',6,4]].map(([n,x,y])=>({id:'tab'+n,t:'tab',name:n,x,y})),
+ enter:()=>say([['旁白','竹海深處，竹林圍出一片空地，地上排著八塊刻有卦象的石碑。'],['小硯','八卦石陣。照長老的口訣，依序踩上對的石碑。'],['小硯','踩上去會顯示卦名和方位，踩錯就得重來。']])},
+tower:{name:'第一章・竹林古塔',gray:true,start:[9,13],
+ map:["####################","#FFFFFFFFFFFFFFFFFF#","#FFFFFFFFFFFFFFFFFF#","#FFFFFFFFFFFFFFFFFF#","#FFFFFFFFFFFFFFFFFF#","#XXXXXXXXXXXXXXXXXX#","#XXXXXXXXXXXXXXXXXX#","#FFFFFFFFFFFFFFFFFF#","#FFFFFFFFFFFFFFFFFF#","#FFFFFFFFFFFFFFFFFF#","#FFFFFFFFFFFFFFFFFF#","#FFFFFFFFFFFFFFFFFF#","#FFFFFFFFFFFFFFFFFF#","#FFFFFFFFFFFFFFFF~F#","####################"],
+ blanks:[{id:'window',x:0,y:10,accept:'雲',done:async()=>{st.flags.shadow=true;await say([['旁白','雲遮住了頭頂的日光，只剩斜斜的光從窗邊照進來。'],['旁白','橫梁的影子被拉得好長——一直接到裂縫對岸。'],['小硯','影子也能踩？……這座塔果然是畫出來的。']])}}],
+ ents:[
+  {id:'scroll',t:'scroll',x:15,y:11,hide:()=>st.know.includes('雲'),talk:async()=>{st.know.push('雲');await say([['旁白','地上有一卷畫譜，展開是一朵雲。——學會畫譜「雲」。'],['小硯','雲能遮住陽光。這塔裡，哪裡有留白呢……']])}},
+  {id:'guard',t:'guard',x:9,y:2,talk:()=>guardian()}],
+ enter:()=>say([['旁白','竹林古塔頂層。對面就是枯木守靈，中間卻橫著一道深不見底的裂縫。'],['小硯','陽光從頭頂直直照下來，橫梁的影子短得可憐……要是影子能再長一點就好了。']])}
+};
+
+const fresh=()=>({scene:'mountain',x:9,y:13,dir:'up',ink:0,inkOn:false,know:[],flags:{},painted:{},eyes:{},colored:false,started:false});
+let st=fresh();
+const ui={dlg:false,menu:false,puz:false,cut:false,ask:false};
+const P={moving:false,t:0,fx:0,fy:0};
+let held=[],trail=null;
+const busy=()=>ui.dlg||ui.menu||ui.puz||ui.cut||ui.ask||!st.started;
+const scene=()=>SC[st.scene];
+const ents=()=>scene().ents.filter(e=>!(e.hide&&e.hide()));
+const entAt=(x,y)=>ents().find(e=>e.x===x&&e.y===y);
+const blankAt=(x,y)=>(scene().blanks||[]).find(b=>b.x===x&&b.y===y);
+const bkey=b=>st.scene+':'+b.id;
+const tileAt=(x,y)=>(scene().map[y]||'')[x];
+const front=()=>[st.x+DX[st.dir],st.y+DY[st.dir]];
+
+function walk(x,y){
+ const s=scene();if(x<0||y<0||x>=20||y>=15)return false;
+ const b=blankAt(x,y);if(b){const p=st.painted[bkey(b)];return !!(p&&p.lock&&b.walk)}
+ const c=s.map[y][x];
+ const ok='.,PF'.includes(c)||(c==='G'&&st.flags[s.gate])||(c==='X'&&st.flags.shadow&&x===9);
+ if(!ok)return false;
+ const e=entAt(x,y);return !(e&&e.t!=='tab');
+}
+
+/* ---------- dialogue, toast, menus ---------- */
+let dq=null;
+function say(lines){return new Promise(r=>{dq={lines,i:0,shown:0,res:r};ui.dlg=true;showLine()})}
+function showLine(){const [w]=dq.lines[dq.i];$('dn').textContent=w;$('dn').style.display=w==='旁白'?'none':'';dq.shown=0;$('dt').textContent='';$('dlg').style.display='block'}
+function advance(){const t=dq.lines[dq.i][1];if(dq.shown<t.length){dq.shown=t.length;$('dt').textContent=t;return}dq.i++;if(dq.i>=dq.lines.length){$('dlg').style.display='none';ui.dlg=false;const r=dq.res;dq=null;r()}else showLine()}
+$('dlg').onclick=()=>{if(dq)advance()};
+let tt=0;
+function toast(m){const el=$('toast');el.textContent=m;el.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>el.style.opacity=0,2200)}
+let mres=null,msel=0,mlist=[];
+function menu(list){return new Promise(r=>{mlist=list;msel=0;mres=r;ui.menu=true;$('mh').textContent=st.inkOn?'作畫（消耗 1 格墨）':'作畫';renderMenu();$('mov').style.display='grid'})}
+function renderMenu(){$('mopts').innerHTML=mlist.map((k,i)=>`<button data-i="${i}" class="${i===msel?'sel':''}">${k}</button>`).join('')+'<button data-i="-1">取消</button>'}
+function closeMenu(v){$('mov').style.display='none';ui.menu=false;const r=mres;mres=null;if(r)r(v)}
+$('mopts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;closeMenu(i<0?null:mlist[i])};
+const fade=async v=>{$('fade').style.opacity=v;await wait(950)};
+async function card(k,t){$('ck').textContent=k;$('ct').textContent=t;$('card').style.display='grid';await wait(2300);$('card').style.display='none'}
+function run(fn){if(ui.cut)return;ui.cut=true;const g=GEN;Promise.resolve().then(fn).catch(e=>{if(e!=='reset')console.error(e)}).finally(()=>{if(g===GEN)ui.cut=false})}
+
+/* ---------- game logic ---------- */
+function load(id,x,y){
+ st.scene=id;const s=SC[id];st.x=x??s.start[0];st.y=y??s.start[1];P.moving=false;trail=null;
+ s.ents.forEach(e=>{if(e.x0!=null){e.x=e.x0;e.dx=1}});
+ $('frm').classList.toggle('gray',s.gray&&!st.colored);
+}
+async function enterScene(){const k='in_'+st.scene;if(st.flags[k])return;st.flags[k]=true;await scene().enter()}
+async function interact(){
+ const [tx,ty]=front();const e=entAt(tx,ty);
+ if(e&&e.talk){await e.talk(e);return}
+ if(e&&e.t==='ghost'){await dot(e);return}
+ const b=blankAt(tx,ty);
+ if(b){const p=st.painted[bkey(b)];
+  if(p&&!p.lock){delete st.painted[bkey(b)];if(st.inkOn)st.ink=Math.min(3,st.ink+1);toast('收筆。墨回到了小硯裡。')}
+  else if(!p)toast('一塊留白。按 E 可以在這裡作畫。');
+  return}
+ if(tileAt(tx,ty)==='~'){if(!st.inkOn)toast('一口墨黑的泉水。');else if(st.ink<3){st.ink=3;toast('墨泉湧進小硯，墨量補滿了。')}else toast('墨已經滿了。')}
+}
+async function paint(){
+ const [tx,ty]=front();const b=blankAt(tx,ty);
+ if(!b){toast('這裡沒有留白，墨筆畫不上去。');return}
+ const p=st.painted[bkey(b)];
+ if(p){toast(p.lock?'這裡已經畫好了。':'這裡已經畫了東西，按「調查」可以收筆。');return}
+ if(!st.know.length){toast('你還不知道能畫什麼。四處調查看看。');return}
+ if(st.inkOn&&st.ink<1){toast('墨不夠了，去墨泉補墨。');return}
+ const k=await menu(st.know);if(!k)return;
+ if(st.inkOn)st.ink--;
+ const ok=k===b.accept;st.painted[bkey(b)]={k,lock:ok};
+ if(ok){sfx('ok');await b.done()}else toast('畫出了「'+k+'」……好像沒什麼用。按「調查」可以收筆。');
+}
+async function dot(e){
+ if(st.eyes[e.id]){await say([['旁白','白影靜靜站著，臉上留著兩點墨。']]);return}
+ if(!st.inkOn)return;
+ if(st.ink<1){await say([['小硯','沒墨了。村子中間那口墨泉，去補一點。']]);return}
+ st.ink--;st.eyes[e.id]=true;sfx('dot');
+ await say([['旁白','阿竹提筆，在白影臉上輕輕點了兩下。'],...e.lines]);
+ if(e.done)await e.done();
+}
+async function elderDone(){if(ELD.every(i=>st.eyes[i])&&!st.flags.vGate){st.flags.vGate=true;await say([['小硯','三句口訣到手了：先聽風起處，次向日出方，末歸山之位。'],['小硯','北邊的竹海入口開了，走吧。']])}}
+async function meetYan(){
+ await say([['旁白','小廟的供桌上，擺著一方烏龜形狀的硯台。'],['小硯','喲，終於有人來了。先說好，我不是寵物，是硯台。'],['小硯','你身上那支筆……叫「留白」對吧？完了，那老頭子要出事了。'],['旁白','小硯加入了。從現在起作畫與點睛都要消耗墨，墨量顯示在左上角。']]);
+ st.inkOn=true;st.ink=3;st.flags.metYan=true;
+ await say([['小硯','……等等，你看天上。']]);
+ $('frm').classList.add('gray');await wait(1800);
+ await say([['旁白','天空的顏色一塊一塊剝落。阿竹拔腿跑回畫室——'],['旁白','畫室裡，一名白衣人站在師父面前。'],['素衣人','師父，您還在替這幅爛畫說話？'],['顧山翁','阿竹，去找墨魄。記住——不是每一處空白都要填滿。'],['旁白','師父用最後的墨在牆上畫出一道門，把阿竹推了進去。']]);
+ await fade(1);await card('第一章','木・青竹村');load('village');await fade(0);await enterScene();
+}
+async function tabStep(e){
+ const n=st.flags.zSeq||0;if(n>=3)return;const i=ORDER.indexOf(e.name);if(i>=0&&i<n)return;
+ toast(e.name+'・'+DIRN[e.name]);
+ if(e.name===ORDER[n]){st.flags.zSeq=n+1;sfx(n+1===3?'ok':'dot');if(n+1===3){st.flags.zGate=true;await wait(600);await say([['旁白','竹葉沙沙作響，北邊的竹子向兩側分開，露出一條小路。']])}}
+ else{sfx('bad');st.flags.zSeq=0;st.flags.zFail=(st.flags.zFail||0)+1;await wait(900);toast('竹葉一陣騷動，石陣回到了原樣。');if(st.flags.zFail>=2){await wait(600);await say([['小硯','風起處……咱們青竹村的風，是從東南吹來的。對照八卦方位圖找找。']])}}
+}
+async function guardian(){
+ if(st.flags.tDone){await say([['枯木守靈','春去秋來。記得留白。']]);return}
+ await say([['枯木守靈','……十二片竹牌……亂了……季節亂了……'],['小硯','它身上的竹牌掉了一地。照時節的順序掛回去，從立春開始。']]);
+ if(!await puzzle())return;
+ st.flags.tDone=true;sfx('ok');
+ await say([['枯木守靈','……春，又來了。'],['旁白','枯竹抽出新芽，一顆青色的墨珠落進阿竹手中。——取得「青墨」。']]);
+ st.colored=true;$('frm').classList.remove('gray');await wait(1900);
+ await say([['旁白','顏色從塔頂一路流下山，流回青竹村。'],['旁白','——記憶碎片：二十年前的竹林。'],['顧山翁','素兒，你畫得太滿了。'],['少年沈素','師父，畫少了一片葉子，那竹子不就殘缺了嗎？'],['小硯','……下一顆墨魄在南方的煙雨鎮。那裡的雨，已經停在半空中三天了。']]);
+ $('eov').style.display='grid';
+}
+function puzzle(){return new Promise(r=>{
+ ui.puz=true;let n=0;const sh=SOL.slice().sort(()=>Math.random()-.5);
+ const draw=()=>{$('pslots').innerHTML=SOL.map((s,i)=>`<span class="${i<n?'on':''}">${i<n?s:''}</span>`).join('');$('pbtns').innerHTML=sh.map(s=>`<button ${SOL.indexOf(s)<n?'disabled':''}>${s}</button>`).join('')};
+ const done=v=>{$('pov').style.display='none';ui.puz=false;r(v)};
+ draw();$('pmsg').textContent='從立春開始，依時節順序點選竹牌，掛回枝頭。';$('pov').style.display='grid';
+ $('pbtns').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const s=b.textContent;
+  if(s===SOL[n]){n++;sfx('dot');draw();if(n===12){$('pmsg').textContent='十二片竹牌都掛回去了。';setTimeout(()=>done(true),800)}}
+  else{sfx('bad');n=0;draw();$('pmsg').textContent='「'+s+'」不該在這裡。竹牌噹啷落了一地，重新來過。';const p=$('ppanel');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake')}};
+ $('pquit').onclick=()=>done(false);
+})}
+function onStep(){
+ const s=scene();
+ if(s.exit&&st.x===s.exit[0]&&st.y===s.exit[1]){run(async()=>{await fade(1);load(s.exit[2]);await fade(0);await enterScene()});return}
+ const e=entAt(st.x,st.y);if(e&&e.t==='tab')run(()=>tabStep(e));
+}
+
+/* ---------- input ---------- */
+function act(){if(ui.dlg){advance();return}if(ui.menu){closeMenu(mlist[msel]);return}if(busy())return;run(interact)}
+function paintBtn(){if(ui.dlg){advance();return}if(busy())return;run(paint)}
+const KD={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
+addEventListener('keydown',e=>{
+ const d=KD[e.key];
+ if(d){if(st.started)e.preventDefault();if(ui.menu){msel=(msel+(d==='left'||d==='up'?-1:1)+mlist.length)%mlist.length;renderMenu();return}if(!held.includes(d))held.push(d);return}
+ if(e.key===' '||e.key==='Enter'||e.key==='z'||e.key==='Z'){if(!st.started){if(e.key!==' ')return;e.preventDefault();begin();return}e.preventDefault();if(!e.repeat)act();return}
+ if('eExX'.includes(e.key)&&e.key.length===1){if(!e.repeat&&st.started)paintBtn();return}
+ if(e.key==='m'||e.key==='M'){auInit();setMusic(!AU.on);return}
+ if(e.key==='Escape'&&ui.menu)closeMenu(null);
+});
+addEventListener('keyup',e=>{const d=KD[e.key];if(d)held=held.filter(x=>x!==d)});
+addEventListener('blur',()=>held=[]);
+document.querySelectorAll('.dpad button').forEach(b=>{const d=b.dataset.d;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();if(ui.menu){msel=(msel+(d==='left'||d==='up'?-1:1)+mlist.length)%mlist.length;renderMenu();return}if(!held.includes(d))held.push(d)});
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>held=held.filter(x=>x!==d)))});
+$('bA').addEventListener('pointerdown',e=>{e.preventDefault();act()});
+$('bE').addEventListener('pointerdown',e=>{e.preventDefault();paintBtn()});
+function begin(){if(st.started)return;st.started=true;$('tov').style.display='none';run(enterScene)}
+$('bstart').onclick=begin;
+function restart(){
+ GEN++;st=fresh();dq=null;mres=null;held=[];
+ ui.dlg=ui.menu=ui.puz=ui.cut=ui.ask=false;
+ $('dlg').style.display='none';['mov','pov','card','eov','rov'].forEach(i=>$(i).style.display='none');
+ $('fade').style.opacity=0;$('toast').style.opacity=0;
+ load('mountain');$('tov').style.display='grid';
+}
+$('brestart').onclick=restart;
+$('brs').onclick=()=>{ui.ask=true;held=[];$('rov').style.display='grid'};
+$('rno').onclick=()=>{ui.ask=false;$('rov').style.display='none'};
+$('ryes').onclick=restart;
+
+/* ---------- drawing ---------- */
+function grass(px,py,h){R('#8fae6b',px,py,16,16);for(let i=0;i<3;i++)R('#7c9b5a',px+((h>>(i*5))%15),py+((h>>(i*5+3))%14),1,2)}
+function bamboo(px,py,h){const o=h%3;for(const a of [1+o,9+(h>>3)%3]){R('#4f8a4a',px+a,py,3,16);R('#6aa25f',px+a,py,1,16);R('#35633a',px+a,py+3+(h>>5)%4,3,1);R('#35633a',px+a,py+11,3,1)}R('#3f7a3e',px+4+o,py+5,3,1);R('#3f7a3e',px+12,py+9,3,1);R('#5a9a52',px+(h>>7)%10,py+13,3,1)}
+function water(px,py,x){R('#4f86a8',px,py,16,16);const f=frame>>4;R('#7fb0cf',px+((x*5+f)%13),py+4,3,1);R('#7fb0cf',px+((x*3+f*2+7)%13),py+11,2,1);R('#3d6c88',px,py,16,1);R('#3d6c88',px,py+15,16,1)}
+function tile(c,x,y){
+ const px=x*16,py=y*16,h=hs(x,y),s=scene();
+ switch(c){
+ case '.':grass(px,py,h);break;
+ case ',':grass(px,py,h);R('#e6d38a',px+(h%11)+2,py+((h>>4)%10)+3,2,2);R('#d9837a',px+((h>>7)%12)+1,py+((h>>9)%11)+2,1,1);break;
+ case 'P':R('#cdb58a',px,py,16,16);R('#b89f74',px+(h%13),py+(h>>4)%14,2,1);R('#e0cba0',px+(h>>3)%14,py+(h>>6)%14,1,1);break;
+ case 'T':grass(px,py,h);bamboo(px,py,h);break;
+ case 'W':water(px,py,x);break;
+ case 'R':R('#6f6a63',px,py,16,16);R('#8a847b',px+1,py+1,6,6);R('#8a847b',px+9,py+1,6,6);R('#8a847b',px+1,py+9,14,5);R('#5a554f',px,py+15,16,1);break;
+ case 'G':if(st.flags[s.gate]){R('#cdb58a',px,py,16,16);R('#5a3a20',px,py,2,16);R('#5a3a20',px+14,py,2,16)}else{grass(px,py,h);if(st.scene==='mountain'){R('#6f6a63',px,py,16,16)}R('#7a5230',px+1,py,14,16);R('#5a3a20',px+7,py,2,16);R('#c23a2b',px+1,py+3,14,2);R('#c23a2b',px+1,py+11,14,2);R('#d9b44a',px+5,py+8,1,1);R('#d9b44a',px+10,py+8,1,1)}break;
+ case '#':if(st.scene==='mountain'){if(y===1){R('#3b3835',px,py,16,16);for(let i=0;i<16;i+=4)R('#2a2725',px+i,py,1,16);R('#2a2725',px,py+15,16,1)}else{R('#8a3b2e',px,py,16,16);R('#a34a3a',px+2,py+3,12,9);R('#6e2c22',px,py+15,16,1)}}else{R('#5e4c3d',px,py,16,16);R('#6e5a48',px+1,py+1,6,6);R('#6e5a48',px+9,py+9,6,6);R('#4c3d31',px,py+15,16,1)}break;
+ case 'F':R('#a88c68',px,py,16,16);R('#977b58',px,py+7,16,1);R('#977b58',px+(y%2?4:11),py,1,7);R('#977b58',px+(y%2?11:4),py+8,1,8);break;
+ case 'H':if((s.map[y-1]||'')[x]!=='H'){R('#4a4440',px,py,16,16);R('#5c5550',px,py+4,16,1);R('#5c5550',px,py+9,16,1);R('#2f2b29',px,py+14,16,2)}else{R('#e2d9c8',px,py,16,16);R('#c9bfae',px,py+15,16,1);if(h%2){R('#6b4a2e',px+4,py+4,8,7);R('#e9dcc0',px+5,py+5,6,5);R('#6b4a2e',px+7,py+5,1,5)}}break;
+ case 'D':R('#e2d9c8',px,py,16,16);R('#6b4a2e',px+4,py+2,8,14);R('#8a6440',px+5,py+3,6,13);R('#d9b44a',px+9,py+9,1,1);break;
+ case '~':grass(px,py,h);R('#7d7770',px+1,py+2,14,12);R('#5f5a54',px+1,py+13,14,1);R('#151318',px+3,py+4,10,8);R('#45405a',px+4+((frame>>4)%6),py+6,2,1);R('#45405a',px+9-((frame>>5)%4),py+9,2,1);break;
+ case 'X':R('#15120f',px,py,16,16);R('#221d18',px+(h%12),py+(h>>4)%14,3,1);if(st.flags.shadow&&x===9){R('#3d3631',px+2,py,12,16);R('#4b433c',px+2,py,1,16);R('#4b433c',px+13,py,1,16)}break;
+ default:R('#000',px,py,16,16);
+ }
+}
+function drawBlank(b){
+ const px=b.x*16,py=b.y*16,p=st.painted[bkey(b)];
+ if(p&&p.lock&&b.id==='bridge'){water(px,py,b.x);for(const i of [1,5,9,13]){R('#6aa25f',px+i,py,3,16);R('#4f8a4a',px+i+2,py,1,16);R('#35633a',px+i,py+7,3,1)}return}
+ R('#f4f1ea',px,py,16,16);
+ if(!p){const f=(frame>>3)%4;ctx.fillStyle='#8f877b';for(let i=0;i<16;i+=4){const o=(i+f)%16;ctx.fillRect(px+o,py,2,1);ctx.fillRect(px+15-o,py+15,2,1);ctx.fillRect(px,py+15-o,1,2);ctx.fillRect(px+15,py+o,1,2)}
+  if((frame>>5)%2)R('#ffffff',px+7,py+7,2,2);return}
+ if(p.k==='竹'){for(const i of [2,7,11]){R('#4f8a4a',px+i,py+1,3,15);R('#35633a',px+i,py+6,3,1)}R('#6aa25f',px+5,py+3,3,1)}
+ if(p.k==='石'){R('#5f5a54',px+2,py+5,12,9);R('#7d7770',px+3,py+4,10,8);R('#9a948b',px+4,py+5,4,2);R('#3a3836',px+2,py+14,12,1)}
+ if(p.k==='雲'){R('#cfe2ee',px,py,16,16);R('#ffffff',px+2,py+7,12,5);R('#ffffff',px+4,py+4,5,4);R('#ffffff',px+8,py+5,5,3);R('#b9c7d1',px+2,py+11,12,1)}
+}
+function drawYan(px,py,small){if(small){R('rgba(0,0,0,.18)',px+4,py+12,9,2)}R('#5c7a4a',px+3,py+12,2,2);R('#5c7a4a',px+11,py+12,2,2);R('#2b2a28',px+3,py+6,10,7);R('#3a3836',px+4,py+5,8,8);R('#151318',px+6,py+7,4,3);R('#5c7a4a',px+12,py+7,3,3);R('#1d1b18',px+13,py+7,1,1)}
+function drawPlayer(px,py){
+ const bob=P.moving&&(frame>>3)%2?-1:0;R('rgba(0,0,0,.2)',px+4,py+14,8,2);
+ pix(PL,px,py+bob);
+ if(st.dir==='up')R('#1d1b18',px+5,py+3+bob,6,3);
+ if(st.dir==='left')R('#f0d2b0',px+9,py+4+bob,1,1);
+ if(st.dir==='right')R('#f0d2b0',px+6,py+4+bob,1,1);
+ R('#7a5230',px+(st.dir==='left'?3:12),py+7+bob,1,5);R('#1d1b18',px+(st.dir==='left'?3:12),py+12+bob,1,2);
+}
+function drawEnt(e){
+ const px=e.x*16,py=e.y*16;
+ switch(e.t){
+ case 'staff':R('rgba(0,0,0,.2)',px+5,py+14,6,2);R('#7a5230',px+7,py+1,2,14);R('#5a3a20',px+6,py+1,4,2);R('#3a6b38',px+9,py+3,3,1);R('#3a6b38',px+9,py+4,2,1);break;
+ case 'stele':R('#3a3836',px+2,py+14,12,2);R('#6f6a63',px+3,py+2,10,13);R('#8a847b',px+4,py+3,8,11);R('#4a4640',px+6,py+5,4,1);R('#4a4640',px+7,py+5,1,6);R('#4a4640',px+5,py+9,6,1);break;
+ case 'yan':drawYan(px,py+1);if((frame>>4)%3===0)R('#ffffff',px+8,py,1,1);break;
+ case 'ghost':{const f=Math.round(Math.sin(frame/18+e.x)*1.2);R('rgba(0,0,0,.15)',px+4,py+14,8,2);pix(GH,px,py-2+f);if(st.eyes[e.id]){R('#1d1b18',px+6,py+3+f,1,2);R('#1d1b18',px+9,py+3+f,1,2)}break}
+ case 'scroll':R('rgba(0,0,0,.2)',px+3,py+12,10,2);R('#e9dcc0',px+3,py+6,10,5);R('#7a5230',px+2,py+5,2,7);R('#7a5230',px+12,py+5,2,7);R('#c23a2b',px+7,py+7,2,2);if((frame>>4)%2)R('#fff6c8',px+13,py+3,1,1);break;
+ case 'guard':{const d=st.flags.tDone;R('rgba(0,0,0,.25)',px+3,py+14,10,2);R(d?'#4f8a4a':'#8a7f6c',px+6,py-14,4,29);R(d?'#6aa25f':'#a39a88',px+6,py-14,1,29);for(const yy of [-8,-1,6])R(d?'#35633a':'#6b6252',px+6,py+yy,4,1);
+  if(d){R('#3f7a3e',px+10,py-10,4,1);R('#3f7a3e',px+2,py-4,4,1);R('#3f7a3e',px+10,py+2,4,1);R('#5a9a52',px+11,py-11,2,1)}else{R('#6b6252',px+10,py-9,3,1);R('#6b6252',px+3,py-3,3,1);R('#d8cfbf',px+12,py-8,2,3);R('#d8cfbf',px+2,py-2,2,3)}break}
+ case 'tab':{const n=st.flags.zSeq||0,i=ORDER.indexOf(e.name),on=i>=0&&i<n;R(on?'#6aa25f':'#7d7770',px+1,py+1,14,14);R(on?'#4f8a4a':'#5f5a54',px+1,py+14,14,1);const L=TRI[e.name];for(let k=0;k<3;k++){const yy=py+11-k*4;if(L[k])R('#1d1b18',px+4,yy,8,2);else{R('#1d1b18',px+4,yy,3,2);R('#1d1b18',px+9,yy,3,2)}}break}
+ }
+}
+function taiji(){const cx=9*16+8,cy=7*16+8;ctx.fillStyle='#f4f1ea';ctx.beginPath();ctx.arc(cx,cy,13,0,7);ctx.fill();ctx.fillStyle='#1d1b18';ctx.beginPath();ctx.arc(cx,cy,13,-Math.PI/2,Math.PI/2);ctx.fill();ctx.beginPath();ctx.arc(cx,cy+6.5,6.5,0,7);ctx.fill();ctx.fillStyle='#f4f1ea';ctx.beginPath();ctx.arc(cx,cy-6.5,6.5,0,7);ctx.fill();ctx.beginPath();ctx.arc(cx,cy+6.5,2,0,7);ctx.fill();ctx.fillStyle='#1d1b18';ctx.beginPath();ctx.arc(cx,cy-6.5,2,0,7);ctx.fill()}
+function light(){
+ if(!st.flags.shadow){ctx.fillStyle='rgba(255,236,170,.2)';ctx.fillRect(16,16,288,192);R('rgba(30,22,15,.55)',9*16+2,4*16+11,12,5);R('rgba(30,22,15,.55)',9*16+2,7*16,12,4)}
+ else{ctx.fillStyle='rgba(255,236,170,.17)';ctx.beginPath();ctx.moveTo(16,160);ctx.lineTo(16,176);ctx.lineTo(304,72);ctx.lineTo(304,40);ctx.closePath();ctx.fill()}
+}
+function draw(){
+ const s=scene();ctx.clearRect(0,0,320,240);
+ for(let y=0;y<15;y++)for(let x=0;x<20;x++)tile(s.map[y][x],x,y);
+ if(st.scene==='maze')taiji();
+ (s.blanks||[]).forEach(drawBlank);
+ if(st.scene==='tower')light();
+ const L=ents();L.filter(e=>e.t==='tab').forEach(drawEnt);
+ const sp=L.filter(e=>e.t!=='tab').map(e=>({y:e.y,f:()=>drawEnt(e)}));
+ const t=P.moving?P.t:1,ppx=(P.moving?P.fx+(st.x-P.fx)*t:st.x)*16,ppy=(P.moving?P.fy+(st.y-P.fy)*t:st.y)*16;
+ if(st.inkOn&&trail&&!(trail[0]===st.x&&trail[1]===st.y))sp.push({y:trail[1]-.01,f:()=>drawYan(trail[0]*16,trail[1]*16+2,true)});
+ sp.push({y:ppy/16,f:()=>drawPlayer(ppx,ppy)});
+ sp.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+}
+
+/* ---------- music (synthesized pentatonic guzheng + flute) ---------- */
+const AU={c:null,m:null,on:true,mood:'',next:0,step:0,ph:null,dr:null};
+try{AU.on=localStorage.getItem('yb-music')!=='off'}catch(e){}
+const MOODS={
+ bright:{base:293.66,sc:[0,2,4,7,9],bpm:88,dens:.78,flute:.55,dr:73.42,dv:.045,seed:3},
+ gray:{base:220,sc:[0,3,5,7,10],bpm:56,dens:.36,flute:0,dr:55,dv:.06,seed:7},
+ tower:{base:220,sc:[0,3,5,7,10],bpm:60,dens:.3,flute:.4,dr:55,dv:.055,seed:11},
+ dawn:{base:293.66,sc:[0,2,4,7,9],bpm:74,dens:.7,flute:.7,dr:73.42,dv:.05,seed:5}};
+function auInit(){
+ if(AU.c){if(AU.c.state==='suspended')AU.c.resume();return}
+ try{const c=new (window.AudioContext||window.webkitAudioContext)();AU.c=c;
+  const m=c.createGain();m.gain.value=AU.on?.55:0;
+  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;
+  const dl=c.createDelay(1);dl.delayTime.value=.36;const fb=c.createGain();fb.gain.value=.32;const wet=c.createGain();wet.gain.value=.35;
+  m.connect(lp);lp.connect(c.destination);lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(c.destination);
+  AU.m=m;AU.next=c.currentTime+.2;setInterval(sched,90)}catch(e){AU.c=null}
+}
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,auInit));
+const hz=(base,deg,sc)=>{const o=Math.floor(deg/5),i=((deg%5)+5)%5;return base*Math.pow(2,o+sc[i]/12)};
+function pluck(f,t,v){const c=AU.c,o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),g2=c.createGain(),fl=c.createBiquadFilter();
+ o.type='triangle';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=.3;
+ fl.type='lowpass';fl.frequency.setValueAtTime(f*6,t);fl.frequency.exponentialRampToValueAtTime(f*1.5,t+.8);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0008,t+1.8);
+ o.connect(fl);o2.connect(g2);g2.connect(fl);fl.connect(g);g.connect(AU.m);o.start(t);o2.start(t);o.stop(t+1.9);o2.stop(t+1.9)}
+function flute(f,t,d,v){const c=AU.c,o=c.createOscillator(),l=c.createOscillator(),lg=c.createGain(),g=c.createGain();
+ o.type='sine';o.frequency.value=f;l.frequency.value=5.2;lg.gain.value=f*.006;l.connect(lg);lg.connect(o.frequency);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.18);g.gain.setValueAtTime(v,t+d-.25);g.gain.linearRampToValueAtTime(0,t+d);
+ o.connect(g);g.connect(AU.m);o.start(t);l.start(t);o.stop(t+d+.05);l.stop(t+d+.05)}
+function drone(f,v){const c=AU.c,t=c.currentTime;
+ if(AU.dr){const d=AU.dr;d.g.gain.cancelScheduledValues(t);d.g.gain.setTargetAtTime(0,t,.8);setTimeout(()=>d.os.forEach(o=>{try{o.stop()}catch(e){}}),4000)}
+ const g=c.createGain();g.gain.value=0;g.gain.setTargetAtTime(v,t,1.5);
+ const os=[f,f*1.5,f*1.004].map(x=>{const o=c.createOscillator();o.type='sine';o.frequency.value=x;o.connect(g);o.start();return o});g.connect(AU.m);AU.dr={g,os}}
+function rng(s){return()=>{s=(s*16807)%2147483647;return s/2147483647}}
+function phrases(M){const r=rng(M.seed*999+1);
+ const mk=()=>{let d=5+Math.floor(r()*3);const a=[];for(let i=0;i<8;i++){if(i===7||r()>M.dens){a.push(null);continue}d=Math.max(2,Math.min(11,d+Math.floor(r()*5)-2));a.push(d)}return a};
+ const A=mk(),B=mk(),C=mk();return [A,B,A,C].flat()}
+function sched(){
+ const c=AU.c;if(!c||!AU.ph)return;const M=MOODS[AU.mood],sd=60/M.bpm/2;
+ if(AU.next<c.currentTime-.1)AU.next=c.currentTime+.05;
+ while(AU.next<c.currentTime+.3){
+  const i=AU.step%AU.ph.length,d=AU.ph[i];
+  if(d!=null)pluck(hz(M.base,d,M.sc),AU.next,.15);
+  if(i%8===0)pluck(hz(M.base/2,0,M.sc),AU.next,.09);
+  if(M.flute&&i%16===0&&Math.random()<M.flute){const fd=AU.ph[(i+4)%AU.ph.length]??7;flute(hz(M.base,fd+2,M.sc),AU.next+sd*2,sd*7,.05)}
+  AU.next+=sd;AU.step++}
+}
+function setMood(k){if(!AU.c||!k||k===AU.mood)return;AU.mood=k;const M=MOODS[k];AU.ph=phrases(M);AU.step=0;AU.next=Math.max(AU.next,AU.c.currentTime+.6);drone(M.dr,M.dv)}
+function wantMood(){if(!st.started)return'';if(st.colored)return'dawn';if(st.scene==='mountain'&&!$('frm').classList.contains('gray'))return'bright';return st.scene==='tower'?'tower':'gray'}
+function sfx(k){if(!AU.c||!AU.on)return;const t=AU.c.currentTime;
+ if(k==='ok')[587.33,880,1174.66].forEach((f,i)=>pluck(f,t+i*.09,.18));
+ if(k==='dot')pluck(1174.66,t,.14);
+ if(k==='bad'){pluck(110,t,.22);pluck(103.8,t+.05,.16)}}
+function setMusic(on){AU.on=on;try{localStorage.setItem('yb-music',on?'on':'off')}catch(e){}
+ if(AU.m)AU.m.gain.setTargetAtTime(on?.55:0,AU.c.currentTime,.2);
+ $('bm').textContent=on?'聲音：開':'聲音：關';$('bm').setAttribute('aria-pressed',String(on))}
+$('bm').onclick=()=>{auInit();setMusic(!AU.on)};
+setMusic(AU.on);
+
+/* ---------- loop ---------- */
+let lastHL='',lastHR='',lastGoal='',lastBr='';
+function goal(){
+ const f=st.flags,k=st.know;
+ switch(st.scene){
+ case 'mountain':return !k.includes('竹')?'調查溪邊，看看師父留下了什麼':!st.painted['mountain:bridge']?'在溪上的留白處畫出一座橋':!f.mGate?'找到打開岩門的方法':'進入山頂的小廟';
+ case 'village':{const n=ELD.filter(i=>st.eyes[i]).length;return n<3?`為白影點睛，向三位長老問竹海的路（${n}/3）`:'往北進入竹海'}
+ case 'maze':return f.zGate?'往北走向竹林古塔':'依長老的口訣，踩踏八卦石碑';
+ case 'tower':return f.tDone?'試玩完成':!k.includes('雲')?'找找越過裂縫的方法':!f.shadow?'想辦法讓影子變長':'解開枯木守靈的謎題';
+ }return ''
+}
+function update(){
+ frame++;
+ if(dq){const t=dq.lines[dq.i][1];if(dq.shown<t.length){dq.shown=Math.min(t.length,dq.shown+.8);$('dt').textContent=t.slice(0,Math.floor(dq.shown))}}
+ if(P.moving){P.t+=1/7;if(P.t>=1){P.moving=false;onStep()}}
+ if(!P.moving&&!busy()&&held.length){const d=held[held.length-1];st.dir=d;const nx=st.x+DX[d],ny=st.y+DY[d];if(walk(nx,ny)){trail=[st.x,st.y];P.fx=st.x;P.fy=st.y;st.x=nx;st.y=ny;P.t=0;P.moving=true}}
+ if(frame%40===0&&!busy())for(const e of scene().ents){if(!e.wander||st.eyes[e.id])continue;let nx=e.x+e.dx;if(nx<e.wander[0]||nx>e.wander[1]){e.dx=-e.dx;nx=e.x+e.dx}
+  if(nx===st.x&&e.y===st.y){e.dx=-e.dx;if(st.ink>0){st.ink--;toast('白影擦過身邊，墨流失了 1 格。')}else toast('白影擦過身邊，一陣寒意。')}
+  else if(!entAt(nx,e.y)&&!(trail&&trail[0]===nx&&trail[1]===e.y&&false))e.x=nx}
+ const hl=st.inkOn?'墨 '+'●'.repeat(st.ink)+'○'.repeat(3-st.ink):'';if(hl!==lastHL)$('hl').textContent=lastHL=hl;
+ const hr=st.started?scene().name:'';if(hr!==lastHR)$('hr').textContent=lastHR=hr;
+ if(frame%30===0&&AU.c)setMood(wantMood());
+ if(frame%15===0){const g=st.started?goal():'按「提筆開始」';if(g!==lastGoal)$('goal').textContent=lastGoal=g;
+  const br=st.know.join();if(br!==lastBr){lastBr=br;$('brushes').innerHTML=st.know.length?st.know.map(k=>`<span>${k}</span>`).join(''):'<em>尚未學會</em>'}}
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+
+function start(d){
+ if(d&&d.scene&&SC[d.scene])st=Object.assign(fresh(),d);
+ load(st.scene,st.x,st.y);
+ if(st.started){$('tov').style.display='none';
+  if(st.scene==='mountain'&&st.flags.metYan){load('village');run(enterScene)}
+  else if(!st.flags['in_'+st.scene])run(enterScene);
+  if(st.flags.tDone)$('eov').style.display='grid'}
+ requestAnimationFrame(loop);
+}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
